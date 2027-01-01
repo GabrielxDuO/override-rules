@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.10.9](https://github.com/GabrielxDuO/override-rules/tree/src-v2.10.9) (2027-01-01)
+
+
+### Documentation
+
+- Explain optional dual regional selection in Sub-Store ([e571f4e](https://github.com/GabrielxDuO/override-rules/commit/e571f4ecec7a54ef01ae60046bab33e74610b606))
+
+
+### Features
+
+- Add independent regional selectors and hidden latency groups ([da91768](https://github.com/GabrielxDuO/override-rules/commit/da917685127cb3f690ed3178cd8aa47522fbe1e7))
 ## [2.10.8](https://github.com/GabrielxDuO/override-rules/tree/src-v2.10.8) (2027-01-01)
 
 
