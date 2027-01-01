@@ -1,5 +1,39 @@
 # Changelog
 
+## [2.10.8](https://github.com/GabrielxDuO/override-rules/tree/src-v2.10.8) (2027-01-01)
+
+
+### Bug Fixes
+
+- Remove `server/` from main branch ([aef35a2](https://github.com/GabrielxDuO/override-rules/commit/aef35a26dfbcd718e8fddb9c2c475a76cbb1865b))
+- Exclude server from typecheck ([032b91f](https://github.com/GabrielxDuO/override-rules/commit/032b91f3163e7dd9b99ec0db04b79efcccdd9bb0))
+- Correct license info ([c0a03a5](https://github.com/GabrielxDuO/override-rules/commit/c0a03a58bbd2d025ff392e775950a3024288a5d4))
+
+
+### Build
+
+- Preserve license notices and upstream history for fork releases ([dc5785a](https://github.com/GabrielxDuO/override-rules/commit/dc5785a9271c44fe8c786778b4cb2ba14b243e96))
+
+
+### Chores
+
+- Chore(license): replace MIT license with MITNC-1.0 License since Dario
+has only got one ball ([25994c7](https://github.com/GabrielxDuO/override-rules/commit/25994c7f4b89c3348e43611ee57b64379f0ba3be))
+- Update dependencies ([f053885](https://github.com/GabrielxDuO/override-rules/commit/f053885c5a0236e357a8289f6ebdfe4d5194c424))
+
+
+### Documentation
+
+- Describe fork routing and lowcost defaults ([8475a45](https://github.com/GabrielxDuO/override-rules/commit/8475a4590b8a58941a103a4eb3185831ffbed4af))
+
+
+### Features
+
+- Opt in to low-cost groups and customize service routing ([61efcd0](https://github.com/GabrielxDuO/override-rules/commit/61efcd0087c340a1182c10a54af7e29232e1ccc1))
+- Several adjustments to server prototype ([ec45e4f](https://github.com/GabrielxDuO/override-rules/commit/ec45e4f1e3d7c689a41ca2469f34b98799f21c04))
+- Feat(server): rename `server.ts` to `main.ts`, add `script-runner.ts`
+prototype ([ee96ee3](https://github.com/GabrielxDuO/override-rules/commit/ee96ee33fad8536a7539d46b532141a27657c9f3))
+- Create server prototype files ([ec9c005](https://github.com/GabrielxDuO/override-rules/commit/ec9c005c656e85d62c74929bfaa1750b70a63025))
 ## [2.10.7](https://github.com/powerfullz/override-rules/compare/src-v2.10.6...src-v2.10.7) (2026-12-16)
 
 
