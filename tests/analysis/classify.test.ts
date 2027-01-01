@@ -69,8 +69,12 @@ describe("analyzeNodes", () => {
 	});
 
 	it("识别低倍率节点", () => {
+		assert.deepEqual(result.lowCostNodes, []);
+		assert.equal(result.hasLowCost, false);
 		assert.deepEqual(
-			result.lowCostNodes.map((n) => n.name),
+			analyzeNodes(PROXIES, 2, { lowCostEnabled: true, regexFilter: false }).lowCostNodes.map(
+				(n) => n.name
+			),
 			["香港 0.2x 大流量"]
 		);
 	});
@@ -91,7 +95,7 @@ describe("analyzeNodes", () => {
 			{ name: "台湾02" },
 			{ name: "美国-Tailscale 0.2x", type: "tailscale" },
 		];
-		const grouped = analyzeNodes(nodes, 2);
+		const grouped = analyzeNodes(nodes, 2, { lowCostEnabled: true, regexFilter: false });
 
 		assert.deepEqual(grouped.countryNames, ["香港", "台湾"]);
 		assert.deepEqual(Object.keys(grouped.countryNodes).sort(), ["台湾", "香港"]);

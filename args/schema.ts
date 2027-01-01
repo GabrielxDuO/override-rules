@@ -20,6 +20,8 @@ export const ARG_DEFAULTS = {
 	quicEnabled: false,
 	// 使用正则过滤模式。
 	regexFilter: false,
+	// 仅控制低倍率策略组，节点过滤交给订阅端。
+	lowCostEnabled: false,
 	// 启用 TUN 模式。
 	tunEnabled: false,
 	// 去广告规则来源：0=关闭，1=adrules.top，2=217heidai，3=AWAvenue。

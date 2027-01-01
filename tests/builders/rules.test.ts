@@ -26,6 +26,25 @@ describe("buildRules", () => {
 		assert.ok(!rules.some((rule) => rule.includes("Tailscale")));
 	});
 
+	it("独立服务在静态资源和行业分类前命中，移除废弃分流", () => {
+		const rules = buildRules({ quicEnabled: false, hasTailscale: false, adblockSource: 3 });
+		for (const rule of [
+			"DOMAIN-SUFFIX,bybit.eu,Bybit EU",
+			"GEOSITE,twitter,X",
+			"GEOSITE,pixiv,Pixiv",
+		]) {
+			const index = rules.indexOf(rule);
+			assert.ok(index >= 0 && index < rules.indexOf("RULE-SET,StaticResources,静态资源"));
+			assert.ok(index < rules.indexOf("GEOSITE,category-cryptocurrency,加密货币"));
+			assert.ok(index < rules.indexOf("GEOSITE,category-finance,金融服务"));
+		}
+		assert.ok(
+			!rules.some(
+				(rule) => /truthsocial|SogouInput|GEOSITE,bybit,/i.test(rule) || rule.endsWith(",Twitter")
+			)
+		);
+	});
+
 	it("所有引用的规则集均已注册", () => {
 		const rules = buildRules({ quicEnabled: true, hasTailscale: true, adblockSource: 2 });
 		for (const rule of rules) {

@@ -5,6 +5,8 @@
  * 作为配置构建阶段唯一的数据来源。
  */
 
+import { ARG_DEFAULTS } from "../args/schema";
+import type { FeatureFlags } from "../types/args";
 import { countryExcludeRegexMap, countryRegexMap } from "../data/countries";
 import { PROXY_GROUPS } from "../data/group-names";
 import { LOW_COST_NODE_MATCHER } from "../data/low-cost";
@@ -86,7 +88,14 @@ function excludeTailscale(nodes: ProxyNode[]): ProxyNode[] {
  * @param nodes - 上游订阅的节点列表（`config.proxies`）
  * @param threshold - 地区节点数量的最小阈值
  */
-export function analyzeNodes(nodes: ProxyNode[], threshold: number): NodeAnalysis {
+export function analyzeNodes(
+	nodes: ProxyNode[],
+	threshold: number,
+	{
+		lowCostEnabled,
+		regexFilter,
+	}: Pick<FeatureFlags, "lowCostEnabled" | "regexFilter"> = ARG_DEFAULTS
+): NodeAnalysis {
 	// 上游配置未经校验；无名称或空名称的节点无法通过 Mihomo 启动检查，统一在此丢弃。
 	const validNodes = nodes.filter((node) => typeof node.name === "string" && node.name.length > 0);
 	const { landingNodes, nonLandingNodes } = splitByLanding(validNodes);
@@ -98,7 +107,7 @@ export function analyzeNodes(nodes: ProxyNode[], threshold: number): NodeAnalysi
 	const scopedNodes = excludeTailscale(landing ? nonLandingNodes : validNodes);
 	const countryNodes = collectCountries(scopedNodes);
 	const countryNames = getActiveCountryNames(countryNodes, threshold);
-	const lowCostNodes = collectLowCost(scopedNodes);
+	const lowCostNodes = lowCostEnabled ? collectLowCost(scopedNodes) : [];
 
 	const regionLayout: RegionLayout =
 		countryNames.length >= MIN_REGION_GROUPS
@@ -119,6 +128,8 @@ export function analyzeNodes(nodes: ProxyNode[], threshold: number): NodeAnalysi
 		countryNames,
 		regionLayout,
 		lowCostNodes,
+		// 正则模式由内核匹配，只有显式开启时才预建分组。
+		hasLowCost: lowCostEnabled && (regexFilter || lowCostNodes.length > 0),
 		tailscaleNodes,
 		hasTailscale: tailscaleNodes.length > 0,
 	};

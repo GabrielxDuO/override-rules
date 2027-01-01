@@ -15,8 +15,15 @@ describe("buildFeatureFlags", () => {
 		assert.equal(flags.fakeIPEnabled, ARG_DEFAULTS.fakeIPEnabled);
 		assert.equal(flags.quicEnabled, ARG_DEFAULTS.quicEnabled);
 		assert.equal(flags.regexFilter, ARG_DEFAULTS.regexFilter);
+		assert.equal(flags.lowCostEnabled, false);
 		assert.equal(flags.tunEnabled, ARG_DEFAULTS.tunEnabled);
 		assert.equal(flags.adblockSource, ARG_DEFAULTS.adblockSource);
+	});
+
+	it("lowcost 仅在显式开启时启用", () => {
+		for (const lowcost of ["true", "1", "false", "0", "invalid"]) {
+			assert.equal(buildFeatureFlags({ lowcost }).lowCostEnabled, ["true", "1"].includes(lowcost));
+		}
 	});
 
 	it("解析 grouptype 的合法取值", () => {

@@ -18,6 +18,8 @@ const STASH = `${CDN_URL}/gh/shindgewongxj/WHATSINStash@master/icon`;
 /** Orz-3/mini 彩色图标集。 */
 const MINI = `${CDN_URL}/gh/Orz-3/mini@master/Color`;
 
+const PROXY_ICONS = `${CDN_URL}/gh/lige47/QuanX-icon-rule@main/icon/04ProxySoft`;
+
 /** 各代理组对应的图标 URL。 */
 export const ICONS = {
 	select: `${QURE}/Proxy.png`,
@@ -41,12 +43,12 @@ export const ICONS = {
 	tiktok: `${QURE}/TikTok.png`,
 	spotify: `${QURE}/Spotify.png`,
 	telegram: `${SELF}/Telegram.png`,
-	twitter: `${QURE}/Twitter.png`,
+	x: `${QURE}/X.png`,
+	pixiv: `${PROXY_ICONS}/pixiv.png`,
+	bybitEU: `${PROXY_ICONS}/bybit.png`,
 	weibo: `${QURE}/Weibo.png`,
-	truthSocial: `${SELF}/Truth_Social.png`,
 	ehentai: `${SELF}/Ehentai.png`,
 	pikpak: `${SELF}/PikPak.png`,
-	sogouInput: `${SELF}/Sougou.png`,
 	tailscale: `${SELF}/Tailscale.png`,
 	adBlock: `${QURE}/AdBlack.png`,
 	final: `${QURE}/Final.png`,

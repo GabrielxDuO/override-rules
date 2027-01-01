@@ -93,10 +93,9 @@ function buildTailGroups(ctx: GroupBuildContext): Array<ProxyGroup | null> {
 /** 低倍率组与各地区组。 */
 function buildRegionGroups(ctx: GroupBuildContext): Array<ProxyGroup | null> {
 	const { flags, nodes } = ctx;
-	const hasLowCost = nodes.lowCostNodes.length > 0 || flags.regexFilter;
 	const tailscaleExcludeFilter = buildNodeExcludeFilter(nodes.tailscaleNodes);
 
-	const lowCostGroup = hasLowCost
+	const lowCostGroup = nodes.hasLowCost
 		? buildGroupByType({
 				name: PROXY_GROUPS.LOW_COST,
 				icon: ICONS.lowCost,

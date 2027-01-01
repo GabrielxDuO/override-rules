@@ -166,14 +166,13 @@ function buildGroupedBaseLists({
 export function buildBaseLists({
 	landing,
 	landingNodes,
-	lowCostNodes,
+	hasLowCost,
 	nonLandingNodes,
 	tailscaleNodes,
 	regexFilter,
 	regions,
 }: BuildBaseListsInput): BaseLists {
 	const suffixedCountryNames = regions.groupedCountries.map(countryGroupName);
-	const hasLowCost = lowCostNodes.length > 0 || regexFilter;
 
 	if (regions.mode === "flattened") {
 		return buildFlattenedBaseLists({

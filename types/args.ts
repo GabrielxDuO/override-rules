@@ -12,6 +12,7 @@ export interface ScriptArgs {
 	fakeip?: string;
 	quic?: string;
 	regex?: string;
+	lowcost?: string;
 	threshold?: string;
 	tun?: string;
 	adblock?: string;
@@ -35,6 +36,7 @@ export interface FeatureFlags {
 	fakeIPEnabled: boolean;
 	quicEnabled: boolean;
 	regexFilter: boolean;
+	lowCostEnabled: boolean;
 	countryThreshold: number;
 	tunEnabled: boolean;
 	adblockSource: AdblockSource;

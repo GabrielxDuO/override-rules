@@ -115,7 +115,7 @@ export interface BaseLists {
 export interface BuildBaseListsInput {
 	landing: boolean;
 	landingNodes: ProxyNode[];
-	lowCostNodes: ProxyNode[];
+	hasLowCost: boolean;
 	nonLandingNodes: ProxyNode[];
 	tailscaleNodes: ProxyNode[];
 	regexFilter: boolean;
@@ -140,6 +140,8 @@ export interface NodeAnalysis {
 	countryNames: string[];
 	/** 地区组的实际布局：分组或展平。 */
 	regionLayout: RegionLayout;
+	/** 是否生成低倍率策略组及其引用。 */
+	hasLowCost: boolean;
 	/** 匹配低倍率正则的节点。 */
 	lowCostNodes: ProxyNode[];
 	/** `type: "tailscale"` 的节点。 */

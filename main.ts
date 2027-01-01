@@ -1,6 +1,7 @@
 /*!
 powerfullz 的 Substore 订阅转换脚本
 https://github.com/powerfullz/override-rules
+定制版 https://github.com/GabrielxDuO/override-rules
 
 支持的传入参数：
 - grouptype: 地区代理组类型（0=select 手动选择, 1=url-test 自动测速, 2=load-balance 负载均衡，默认 1）
@@ -13,6 +14,7 @@ https://github.com/powerfullz/override-rules
 - fakeip: DNS 使用 FakeIP 模式（默认 true；传 false 时为 RedirHost）
 - quic: 允许 QUIC 流量（UDP 443，默认 false）
 - threshold: 地区节点数量小于该值时不显示分组（默认 2）
+- lowcost: 启用低倍率节点策略组和静态资源优先选择（默认 false，不过滤节点）
 - regex: 使用正则过滤模式（include-all + filter）写入各地区代理组，而非直接枚举节点名称（默认 false）
 - adblock: 去广告规则（0=关闭，1=adrules.top，2=217heidai，3=AWAvenue，默认 3）
 - udp: 调整节点 udp 参数（0=强制关闭，1=保持原样，2=强制开启，默认 1）
@@ -49,11 +51,11 @@ function main(config: ClashConfig): ClashConfig {
 	}
 
 	const flags = buildFeatureFlags(readRawArgs());
-	const nodes = analyzeNodes(config.proxies, flags.countryThreshold);
+	const nodes = analyzeNodes(config.proxies, flags.countryThreshold, flags);
 	const lists = buildBaseLists({
 		landing: nodes.landing,
 		landingNodes: nodes.landingNodes,
-		lowCostNodes: nodes.lowCostNodes,
+		hasLowCost: nodes.hasLowCost,
 		nonLandingNodes: nodes.nonLandingNodes,
 		tailscaleNodes: nodes.tailscaleNodes,
 		regexFilter: flags.regexFilter,

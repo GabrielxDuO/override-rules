@@ -9,7 +9,7 @@ function buildInput(overrides: Partial<BuildBaseListsInput> = {}): BuildBaseList
 	return {
 		landing: false,
 		landingNodes: [],
-		lowCostNodes: [],
+		hasLowCost: false,
 		nonLandingNodes: [],
 		tailscaleNodes: [],
 		regexFilter: false,
@@ -90,6 +90,7 @@ describe("buildBaseLists", () => {
 				landingNodes: [{ name: "落地A", "dialer-proxy": "前置代理" }],
 				nonLandingNodes: [{ name: "香港01" }],
 				regexFilter: true,
+				hasLowCost: true,
 				regions: {
 					mode: "flattened",
 					groupedCountries: [],
@@ -130,6 +131,7 @@ describe("buildBaseLists", () => {
 				landing: true,
 				landingNodes: [{ name: "落地A", "dialer-proxy": "前置代理" }],
 				regexFilter: true,
+				hasLowCost: true,
 			})
 		);
 
@@ -155,6 +157,7 @@ describe("buildBaseLists", () => {
 				landingNodes: [{ name: "落地(A.1)", "dialer-proxy": "前置代理" }],
 				nonLandingNodes: [{ name: "香港01" }],
 				regexFilter: true,
+				hasLowCost: true,
 				regions: {
 					mode: "flattened",
 					groupedCountries: [],
@@ -178,6 +181,7 @@ describe("buildBaseLists", () => {
 				nonLandingNodes: [{ name: "香港01" }, tailscale],
 				tailscaleNodes: [tailscale],
 				regexFilter: true,
+				hasLowCost: true,
 				regions: {
 					mode: "flattened",
 					groupedCountries: [],

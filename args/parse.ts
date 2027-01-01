@@ -62,6 +62,7 @@ export function buildFeatureFlags(args: ScriptArgs): FeatureFlags {
 		fakeIPEnabled: parseBool(args.fakeip, ARG_DEFAULTS.fakeIPEnabled),
 		quicEnabled: parseBool(args.quic, ARG_DEFAULTS.quicEnabled),
 		regexFilter: parseBool(args.regex, ARG_DEFAULTS.regexFilter),
+		lowCostEnabled: parseBool(args.lowcost, ARG_DEFAULTS.lowCostEnabled),
 		tunEnabled: parseBool(args.tun, ARG_DEFAULTS.tunEnabled),
 		countryThreshold: parseNumber(args.threshold, ARG_DEFAULTS.countryThreshold),
 		adblockSource: parseAdblockSource(args),

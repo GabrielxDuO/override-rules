@@ -15,11 +15,11 @@ import type { ScriptArgs } from "../../types/args";
 function run(args: ScriptArgs, config: ClashConfig): ClashConfig {
 	const flags = buildFeatureFlags(args);
 	const proxies = config.proxies ?? [];
-	const nodes = analyzeNodes(proxies, flags.countryThreshold);
+	const nodes = analyzeNodes(proxies, flags.countryThreshold, flags);
 	const lists = buildBaseLists({
 		landing: nodes.landing,
 		landingNodes: nodes.landingNodes,
-		lowCostNodes: nodes.lowCostNodes,
+		hasLowCost: nodes.hasLowCost,
 		nonLandingNodes: nodes.nonLandingNodes,
 		tailscaleNodes: nodes.tailscaleNodes,
 		regexFilter: flags.regexFilter,
@@ -102,9 +102,35 @@ describe("assembleConfig", () => {
 		]);
 	});
 
+	it("默认及显式关闭时保留节点，分组和展平均无低倍率组或引用", () => {
+		for (const proxies of [
+			[{ name: "香港 0.2x" }],
+			[...(CONFIG.proxies ?? []), { name: "香港 0.2x" }],
+		]) {
+			for (const args of [
+				{},
+				{ lowcost: "false" },
+				{ regex: "true" },
+				{ regex: "true", lowcost: "false" },
+			]) {
+				const result = run(args, { proxies });
+				assert.deepEqual(result.proxies, proxies);
+				for (const item of result["proxy-groups"] ?? []) {
+					assert.notEqual(item.name, PROXY_GROUPS.LOW_COST);
+					assert.ok(!item.proxies?.includes(PROXY_GROUPS.LOW_COST));
+				}
+				assert.deepEqual(
+					group(result, PROXY_GROUPS.STATIC_RESOURCES)?.proxies,
+					group(result, PROXY_GROUPS.GOOGLE)?.proxies
+				);
+			}
+		}
+		assert.equal(group(run({ lowcost: "true" }, CONFIG), PROXY_GROUPS.LOW_COST), undefined);
+	});
+
 	it("存在低倍率组时静态资源组优先使用低倍率节点", () => {
 		const result = run(
-			{},
+			{ lowcost: "true" },
 			{
 				proxies: [
 					{ name: "香港01" },
@@ -136,7 +162,10 @@ describe("assembleConfig", () => {
 	});
 
 	it("展平模式下静态资源组同样优先使用低倍率节点", () => {
-		const result = run({}, { proxies: [{ name: "NodeA" }, { name: "NodeB 0.2x 大流量" }] });
+		const result = run(
+			{ lowcost: "true" },
+			{ proxies: [{ name: "NodeA" }, { name: "NodeB 0.2x 大流量" }] }
+		);
 
 		assert.deepEqual(group(result, PROXY_GROUPS.STATIC_RESOURCES)?.proxies, [
 			PROXY_GROUPS.LOW_COST,
@@ -187,7 +216,7 @@ describe("assembleConfig", () => {
 
 	it("展平 + regex 时前置代理仍显式排除落地节点", () => {
 		const result = run(
-			{ regex: "true" },
+			{ regex: "true", lowcost: "true" },
 			{
 				proxies: [
 					{ name: "香港01" },
@@ -225,15 +254,37 @@ describe("assembleConfig", () => {
 		assert.deepEqual(group(result, PROXY_GROUPS.BILIBILI)?.proxies, ["DIRECT", "台湾01", "台湾02"]);
 	});
 
-	it("只有美国时 Truth Social 不引用未生成的地区组", () => {
-		const result = run({}, { proxies: [{ name: "美国01" }, { name: "美国02" }] });
-
-		assert.ok(!(result["proxy-groups"] ?? []).some((item) => item.name === "美国节点"));
-		assert.deepEqual(group(result, PROXY_GROUPS.TRUTH_SOCIAL)?.proxies, [
-			"美国01",
-			"美国02",
-			"DIRECT",
+	it("服务组按定制顺序展示，新增服务沿用普通候选", () => {
+		const result = run({}, CONFIG);
+		const names = result["proxy-groups"]?.map((item) => item.name) ?? [];
+		assert.deepEqual(names.slice(names.indexOf("静态资源"), names.indexOf("广告拦截")), [
+			"静态资源",
+			"AI服务",
+			"苹果服务",
+			"谷歌服务",
+			"微软服务",
+			"Github",
+			"哔哩哔哩",
+			"X",
+			"Pixiv",
+			"Youtube",
+			"Twitch",
+			"TikTok",
+			"Spotify",
+			"Telegram",
+			"新浪微博",
+			"E-Hentai",
+			"PikPak网盘",
+			"Bybit EU",
+			"加密货币",
+			"金融服务",
+			"Xbox",
+			"Netflix",
+			"巴哈姆特",
 		]);
+		for (const name of ["X", "Pixiv", "Bybit EU"]) {
+			assert.deepEqual(group(result, name)?.proxies, group(result, PROXY_GROUPS.GOOGLE)?.proxies);
+		}
 	});
 
 	it("regex=true 时手动选择组使用 include-all，不枚举节点名称", () => {
@@ -322,7 +373,7 @@ describe("assembleConfig", () => {
 
 	it("regex 地区组与低倍率组均排除 Tailscale", () => {
 		const result = run(
-			{ regex: "true" },
+			{ regex: "true", lowcost: "true" },
 			{
 				proxies: [
 					{ name: "香港01" },
@@ -365,7 +416,7 @@ describe("assembleConfig", () => {
 	it("引用同一份规则集与 Geo 数据源", () => {
 		const result = run({}, CONFIG);
 		const providers = result["rule-providers"] ?? {};
-		assert.equal(providers.SogouInput, ruleSets.SogouInput);
+		assert.ok(!("SogouInput" in providers));
 		assert.equal(providers.Weibo, ruleSets.Weibo);
 		assert.equal(result["geodata-mode"], true);
 		assert.ok(result["geox-url"]?.geoip);
