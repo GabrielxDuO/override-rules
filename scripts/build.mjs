@@ -5,6 +5,8 @@ const mainCode = fs.readFileSync("main.ts", "utf8");
 const bannerMatch = mainCode.match(/\/\*![\s\S]*?\*\//);
 const bannerText = bannerMatch ? bannerMatch[0] : "";
 
+const license = fs.readFileSync("LICENSE", "utf8").trim();
+
 const commonOptions = {
 	entryPoints: ["main.ts"],
 	bundle: true,
@@ -13,7 +15,7 @@ const commonOptions = {
 	target: "ES2025",
 	legalComments: "none",
 	charset: "utf8",
-	banner: { js: bannerText },
+	banner: { js: `${bannerText}\n/*!\n${license}\n*/` },
 };
 
 Promise.all([
