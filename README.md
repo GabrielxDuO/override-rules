@@ -59,7 +59,7 @@
 
 目前支持的参数：
 
-*   `grouptype`：地区代理组类型（0=手动选择 select，1=自动测速 url-test，2=负载均衡 load-balance，默认 1）
+*   `grouptype`：地区代理组类型（0=手动选择 select，1=自动测速 url-test，2=负载均衡 load-balance，3=手动与优选并列，默认 1）
 *   `ipv6`：启用 IPv6 支持（默认 false）
 *   `full`：生成完整配置（适合纯内核启动，默认 false）
 *   `keepalive`：启用 TCP Keep Alive（默认 false）[^fn2]
@@ -68,13 +68,13 @@
 *   `lowcost`：是否生成「低倍率节点」组，默认 `false`。关闭时保留所有普通候选节点，静态资源与常规服务使用相同候选顺序。开启时命中低倍率节点才建组，`regex=true` 时预建并由内核筛选。预生成的 YAML 固定使用默认值。
 *   `regex`：各国家/地区代理组与分组模式下的「手动选择」组改用 `include-all` 模式，由 Mihomo 内核在运行时动态填充节点（地区组再附加正则 `filter`）；展平模式下的各服务组也直接使用同一套展平节点候选（`regex=true` 时为 `include-all`，并通过 `exclude-filter` 排除落地节点与 Tailscale 节点），而非在脚本执行时枚举节点名称（默认 false）[^regex]
 *   `tun`：启用 TUN 模式（gvisor 栈，自动配置路由排除地址与 DNS 劫持，默认 false）
-*   `threshold`：国家/地区节点数量小于该值时不显示分组（默认 2）；过滤后不足 2 个地区时自动展平，不再生成地区组
+*   `threshold`：国家/地区节点数量小于该值时不显示分组（默认 2）；模式 0–2 至少需要两个达标地区，模式 3 只需要一个
 *   `adblock`：去广告规则（0=关闭，1=adrules.top，2=217heidai，3=AWAvenue，默认 3）
 *   `udp`：调整节点 UDP 参数（0=强制关闭，1=保持原样，2=强制开启，默认 1）[^udp]
 
 > **向后兼容**：旧的 `loadbalance` 参数仍然可用。当 `grouptype` 未指定时，`loadbalance=true` 等价于 `grouptype=2`，`loadbalance=false` 等价于 `grouptype=1`。
 
-> **地区组展平**：`threshold` 过滤后不足 2 个地区时，`选择代理`、`自动选择`、`故障转移` 会直接使用非落地节点（存在落地节点时还会引用「落地节点」组），不会生成 `XX节点` 地区组，也不会生成与 `选择代理` 高度重合的「手动选择」组；各服务组也不再引用 `选择代理`，而是直接使用同一份展平节点来源。Tailscale 节点不会进入这些展平候选。`threshold=1` 且至少 2 个地区达标时仍按地区分组，并保留「手动选择」组。当某个代理组的候选列表为空时，构造层会自动补入 `DIRECT`（启用 `include-all` 的组除外），因此空订阅或全落地也不会产生空组。
+> **地区组展平**：模式 0–2 不足两个达标地区，或模式 3 没有达标地区时，`选择代理`、`自动选择`、`故障转移` 会直接使用非落地节点（存在落地节点时还会引用「落地节点」组），不会生成 `XX节点` 地区组，也不会生成与 `选择代理` 高度重合的「手动选择」组；各服务组也不再引用 `选择代理`，而是直接使用同一份展平节点来源。Tailscale 节点不会进入这些展平候选。`threshold=1` 且至少 2 个地区达标时仍按地区分组，并保留「手动选择」组。当某个代理组的候选列表为空时，构造层会自动补入 `DIRECT`（启用 `include-all` 的组除外），因此空订阅或全落地也不会产生空组。
 
 [^quic]: 默认屏蔽了 QUIC 流量防止节点 UDP 性能不佳影响上网体验，如果确信节点质量良好，建议设置为 true。
 [^regex]: 默认情况下覆写脚本会直接把节点都筛选好，如果想让内核来筛（比如，你在 Clash Party 客户端里额外添加了自建节点，想直接通过正则表达式筛选进入配置文件）那就打开吧。展平模式下同样使用 `include-all`，并通过 `exclude-filter` 排除落地节点与 Tailscale 节点，避免链式代理形成循环，也避免 Tailscale 混入通用选择列表。
@@ -83,6 +83,18 @@
 说明：布尔参数支持字符串 true/false 或 1/0；`grouptype`、`adblock`、`udp` 为多态数字参数，只接受各自说明中的取值。注：预生成的 YAML 格式覆写（`yamls/` 目录）固定使用正则模式，不受 `regex` 参数影响。
 
 [^fn2]: 无特殊需求不要启用，否则会造成[移动设备异常耗电问题](https://github.com/vernesong/OpenClash/issues/2614)。
+
+#### 在同一地区同时使用固定节点和自动优选
+
+在 Sub-Store 的脚本链接末尾加 `#grouptype=3`。已有参数时用 `&grouptype=3`，已设置分组模式则直接改值。
+
+```text
+https://cdn.jsdelivr.net/gh/GabrielxDuO/override-rules@dist/convert.min.js#grouptype=3
+```
+
+例如在「香港节点」里固定香港 02，让 Telegram 选「香港节点」，再让 Pixiv 直接选「香港优选」。此后手动切换香港节点只会影响跟随该组的服务。选择「香港节点」中的首项「香港优选」即可恢复自动测速。
+
+每个达标地区都会生成一个隐藏的优选组。Clash Party 默认不显示它的独立卡片，但在业务组里仍可选。优选使用延迟测试，间隔 60 秒，容差 20 ms，开启懒测速。「自动选择」直接比较各地区优选，「故障转移」保持原有候选逻辑。默认 `lowcost=false` 不受影响。
 
 #### JS 覆写使用示例
 
@@ -152,7 +164,7 @@ proxies:
 文件命名规则依据支持的开关参数穷举，格式如下：
 
 ```text
-config_gt-{0|1|2}_adblock-{0|1|2|3}_ipv6-{0|1}_full-{0|1}_keepalive-{0|1}_fakeip-{0|1}_quic-{0|1}_tun-{0|1}.yaml
+config_gt-{0|1|2|3}_adblock-{0|1|2|3}_ipv6-{0|1}_full-{0|1}_keepalive-{0|1}_fakeip-{0|1}_quic-{0|1}_tun-{0|1}.yaml
 ```
 
 **获取示例（开启 full，其余关闭）：**

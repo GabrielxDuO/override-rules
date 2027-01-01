@@ -18,6 +18,8 @@ npm install
 
 ## 此 Fork 的默认行为
 
+地区模式默认 `grouptype=1`。传入 `grouptype=3` 后，`data/group-names.ts` 的 `countryChoices()` 会为服务组提供两个独立候选。添加限定地区的服务时，请沿用这个函数，并检查 `groupedCountries` 是否包含目标地区。
+
 本版默认 `lowcost=false`，开启时使用 `#lowcost=true` 或在已有参数后加 `&lowcost=true`。此开关只控制分组和候选顺序，节点过滤仍由订阅端负责。X、Pixiv、Bybit EU 的显示顺序由 `data/service-groups.ts` 决定，匹配优先级由 `builders/rules.ts` 决定。
 
 ## 自定义默认的脚本参数

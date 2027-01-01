@@ -92,7 +92,7 @@ flowchart TD
 | `builders/assemble.ts` | 最终配置组装（含 GLOBAL 组追加） | `assembleConfig()` |
 | `utils/common.ts` | 通用工具函数 | `buildList()`, `parseBool()`, `parseNumber()`, `isNotNull()` |
 | `utils/regex.ts` | 正则匹配工具 | `createCaseInsensitiveNodeMatcher()` |
-| `scripts/yaml-generator/generator.ts` | 静态 YAML 覆写文件生成器 | 穷举参数组合，生成 `yamls/` 目录下的 768 个 YAML 配置文件；支持 `LIMIT_COMBOS` 限制生成数量 |
+| `scripts/yaml-generator/generator.ts` | 静态 YAML 覆写文件生成器 | 穷举参数组合，生成 `yamls/` 目录下的 1024 个 YAML 配置文件；支持 `LIMIT_COMBOS` 限制生成数量 |
 | `tests/` | 轻量单元测试（`node --import tsx --test`） | 覆盖参数解析、节点分类、代理组构造、规则/DNS/TUN、最终组装 |
 
 ---
@@ -127,7 +127,9 @@ flowchart TD
 
 这些分类维度相互独立，构建阶段通过组合它们来生成完整的代理组树。
 
-分类结果还会派生 `regionLayout`：通过 `threshold` 的地区数 ≥ 2 时为 `grouped`，为每个地区生成 `${地区}节点` 组，并保留「手动选择」组；不足 2 个时为 `flattened`，不生成任何地区组，`选择代理`、`自动选择`、`故障转移` 直接引用非落地节点（不含 Tailscale），同时不再生成与 `选择代理` 高度重合的「手动选择」组。服务组同样按 `regionLayout.groupedCountries` 判断目标地区组是否存在，避免引用已展平的地区组；展平模式下服务组的 `defaultProxies` / `defaultProxiesDirect` 也不再引用 `选择代理`，而是直接携带同一份展平节点来源。X、Pixiv 和 Bybit EU 的规则位于静态资源、加密货币和金融服务规则之前，显示顺序与匹配顺序独立。
+分类结果还会派生 `regionLayout`：通过 `threshold` 的地区数达到最低要求时（模式 3 至少一个，其余模式至少两个）为 `grouped`，为每个地区生成 `${地区}节点` 组，并保留「手动选择」组；未达标时为 `flattened`，不生成任何地区组，`选择代理`、`自动选择`、`故障转移` 直接引用非落地节点（不含 Tailscale），同时不再生成与 `选择代理` 高度重合的「手动选择」组。服务组同样按 `regionLayout.groupedCountries` 判断目标地区组是否存在，避免引用已展平的地区组；展平模式下服务组的 `defaultProxies` / `defaultProxiesDirect` 也不再引用 `选择代理`，而是直接携带同一份展平节点来源。X、Pixiv 和 Bybit EU 的规则位于静态资源、加密货币和金融服务规则之前，显示顺序与匹配顺序独立。
+
+`grouptype=3` 时，`countryChoices()` 返回地区手动组和优选组。两组使用同一份节点来源，手动组首项为优选组，优选组只包含该地区节点，并以 `hidden: true` 隐藏卡片。分组布局下，顶层自动选择直接引用各地区优选，不经过地区手动组。故障转移保持原有候选。显式开启低倍率时，该组沿用单一测速组。
 
 `lowcost=false` 时跳过低倍率识别，普通节点集合保持不变。开启后 `NodeAnalysis.hasLowCost` 统一控制候选引用和组生成，有匹配节点或启用正则模式时建组。若存在「低倍率节点」组，「静态资源」组会将其置于候选首位，其余候选保持正常顺序。
 
@@ -155,7 +157,7 @@ flowchart TD
 
 - `grouptype=1`（`url-test`）；若未指定 `grouptype`，仍兼容旧的 `loadbalance` 参数；
 - `fakeip=true`；
-- `threshold=2`，少于两个节点的地区不会生成地区组；过滤后不足 2 个地区时整体展平；
+- `threshold=2`，少于两个节点的地区不会生成地区组；过滤后模式 3 无可用地区时展平，其他模式不足两个地区时展平；
 - `adblock=3`（AWAvenue 去广告规则）；
 - `udp=1`（保持节点 `udp` 字段原样，不注入也不改写）；
 - `ipv6`、`full`、`keepalive`、`quic`、`regex`、`lowcost`、`tun` 默认关闭。
@@ -184,10 +186,10 @@ flowchart TD
 | `fakeip` | true / false | 2 |
 | `quic` | true / false | 2 |
 | `tun` | true / false | 2 |
-| `grouptype` | select / url-test / load-balance | 3 |
+| `grouptype` | select / url-test / load-balance / 手动与优选并列 | 4 |
 | `adblock` | 0 / 1 / 2 / 3 | 4 |
 
-共计 2⁶ × 3 × 4 = 768 个 YAML 文件。`landing` 不在 FLAGS 中——YAML 生成器使用 `fake_proxies.json` 中的模拟节点数据自动判定。生成时固定启用 `regex: true`，因为静态配置无法预知实际订阅的节点名称。模拟数据覆盖多个地区，因此静态 YAML 产物仍走分组模式；展平分支由单元测试覆盖。
+共计 2⁶ × 4 × 4 = 1024 个 YAML 文件。`landing` 不在 FLAGS 中——YAML 生成器使用 `fake_proxies.json` 中的模拟节点数据自动判定。生成时固定启用 `regex: true`，因为静态配置无法预知实际订阅的节点名称。模拟数据覆盖多个地区，因此静态 YAML 产物仍走分组模式；展平分支由单元测试覆盖。
 
 `udp` 刻意不纳入参数组合：生成器在写出前会删除 `proxies`，节点级 UDP 改写对静态产物完全不可见，纳入组合只会使文件数乘以 3 而内容不变。该参数仅作用于 JS 动态覆写。
 
