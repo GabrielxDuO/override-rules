@@ -16,6 +16,10 @@ npm install
 
 类型检查由 TypeScript 7 原生编译器执行（`npm run typecheck`）；`devDependencies` 中的 `typescript` 6 仅作为 `typescript-eslint` 的运行时（该插件尚不兼容 TypeScript 7 的 API），不参与项目类型检查。构建阶段由 esbuild 完成 TypeScript 的类型擦除和打包，YAML 生成器由 `tsx` 执行。
 
+## 此 Fork 的默认行为
+
+本版默认 `lowcost=false`，开启时使用 `#lowcost=true` 或在已有参数后加 `&lowcost=true`。此开关只控制分组和候选顺序，节点过滤仍由订阅端负责。X、Pixiv、Bybit EU 的显示顺序由 `data/service-groups.ts` 决定，匹配优先级由 `builders/rules.ts` 决定。
+
 ## 自定义默认的脚本参数
 
 通过 URL 传递参数（如 `#fakeip=true`）是控制脚本行为的常用方式。各参数的默认值集中在 `args/schema.ts` 的 `ARG_DEFAULTS` 中；布尔开关的默认值则在 `args/parse.ts` 的 `buildFeatureFlags` 里通过解析函数的第二个参数指定。

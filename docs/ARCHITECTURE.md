@@ -127,7 +127,9 @@ flowchart TD
 
 这些分类维度相互独立，构建阶段通过组合它们来生成完整的代理组树。
 
-分类结果还会派生 `regionLayout`：通过 `threshold` 的地区数 ≥ 2 时为 `grouped`，为每个地区生成 `${地区}节点` 组，并保留「手动选择」组；不足 2 个时为 `flattened`，不生成任何地区组，`选择代理`、`自动选择`、`故障转移` 直接引用非落地节点（不含 Tailscale），同时不再生成与 `选择代理` 高度重合的「手动选择」组。服务组同样按 `regionLayout.groupedCountries` 判断目标地区组是否存在，避免引用已展平的地区组；展平模式下服务组的 `defaultProxies` / `defaultProxiesDirect` 也不再引用 `选择代理`，而是直接携带同一份展平节点来源。若存在「低倍率节点」组，「静态资源」组会将其置于候选首位，其余候选保持正常顺序。
+分类结果还会派生 `regionLayout`：通过 `threshold` 的地区数 ≥ 2 时为 `grouped`，为每个地区生成 `${地区}节点` 组，并保留「手动选择」组；不足 2 个时为 `flattened`，不生成任何地区组，`选择代理`、`自动选择`、`故障转移` 直接引用非落地节点（不含 Tailscale），同时不再生成与 `选择代理` 高度重合的「手动选择」组。服务组同样按 `regionLayout.groupedCountries` 判断目标地区组是否存在，避免引用已展平的地区组；展平模式下服务组的 `defaultProxies` / `defaultProxiesDirect` 也不再引用 `选择代理`，而是直接携带同一份展平节点来源。X、Pixiv 和 Bybit EU 的规则位于静态资源、加密货币和金融服务规则之前，显示顺序与匹配顺序独立。
+
+`lowcost=false` 时跳过低倍率识别，普通节点集合保持不变。开启后 `NodeAnalysis.hasLowCost` 统一控制候选引用和组生成，有匹配节点或启用正则模式时建组。若存在「低倍率节点」组，「静态资源」组会将其置于候选首位，其余候选保持正常顺序。
 
 ### Tailscale 集成
 
@@ -156,7 +158,7 @@ flowchart TD
 - `threshold=2`，少于两个节点的地区不会生成地区组；过滤后不足 2 个地区时整体展平；
 - `adblock=3`（AWAvenue 去广告规则）；
 - `udp=1`（保持节点 `udp` 字段原样，不注入也不改写）；
-- `ipv6`、`full`、`keepalive`、`quic`、`regex`、`tun` 默认关闭。
+- `ipv6`、`full`、`keepalive`、`quic`、`regex`、`lowcost`、`tun` 默认关闭。
 
 布尔参数接受 `true`/`false` 和 `1`/`0` 形式；`grouptype`、`adblock`、`udp` 为多态数字参数，在 `parse.ts` 中做白名单校验，非法值回退默认值。
 

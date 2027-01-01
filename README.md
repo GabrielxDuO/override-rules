@@ -1,4 +1,6 @@
-## powerfullz 的 Mihomo/Substore 覆写规则
+## GabrielxDuO 的 Mihomo / Sub-Store 覆写规则
+
+基于 [powerfullz/override-rules](https://github.com/powerfullz/override-rules) 定制。Sub-Store 中替换动态脚本地址，保留原来的参数。默认关闭低倍率分组，如需恢复请加 `#lowcost=true`。
 
 ![](img/cover.png)
 
@@ -8,7 +10,7 @@
 
 * 集成 [SukkaW/Surge](https://github.com/SukkaW/Surge)、[Cats-Team/AdRules](https://adrules.top/)、[秋风广告规则](https://awavenue.top/)、 [217heidai/adblockfilters](https://github.com/217heidai/adblockfilters) 等优质规则，兼容性强，覆盖面广。
 * 对于支持传入参数的客户端，如 SubStore，提供了如`adblock`、`grouptype`等多种参数，无须更改脚本文件即可通过传入参数改变脚本行为，随心定制输出。
-* 针对 Truth Social、E-Hentai、TikTok、加密货币等场景，新增专用分流规则，使用更方便。
+* 针对 X、Pixiv、Bybit EU、加密货币等场景，新增专用分流规则，使用更方便。
 * 定期精简冗余规则，目录结构清晰，维护便捷。
 * 尽可能使用 [domain-list-community](https://github.com/v2fly/domain-list-community) 等社区维护列表 GeoSite/GeoIP，规则列表采用`rule-providers`引入，独立于配置文件订阅更新，即使不更新订阅分流规则也能与时俱进。
 * IP 规则默认添加 `no-resolve`，有效减少本地 DNS 解析，提升上网速度，防止 DNS 泄露。
@@ -39,7 +41,7 @@
 > [!TIP]
 > Clash Party 不支持给脚本传入参数，如果需要传入参数，请使用集成的 Substore。
 
-1.  推荐直接使用 JS 动态覆写：`https://cdn.jsdelivr.net/gh/powerfullz/override-rules/convert.min.js`
+1.  推荐直接使用 JS 动态覆写：`https://cdn.jsdelivr.net/gh/GabrielxDuO/override-rules@dist/convert.min.js`
 2.  打开 Clash Party → 左侧「覆写」→ 粘贴上述链接导入。
 3.  打开「订阅管理」→ 目标订阅右上角三个点 → 「编辑信息」→ 选择该覆写脚本 → 保存。
 
@@ -63,6 +65,7 @@
 *   `keepalive`：启用 TCP Keep Alive（默认 false）[^fn2]
 *   `fakeip`：DNS 增强模式使用 `fake-ip` 而不是 `redir-host`（开启后可能有助于解决 TUN 模式无法上网的问题；未传参时默认 `true`，显式传 `false` 时使用 `redir-host`）
 *   `quic`：允许 QUIC 流量（UDP 443，默认 false）[^quic]
+*   `lowcost`：是否生成「低倍率节点」组，默认 `false`。关闭时保留所有普通候选节点，静态资源与常规服务使用相同候选顺序。开启时命中低倍率节点才建组，`regex=true` 时预建并由内核筛选。预生成的 YAML 固定使用默认值。
 *   `regex`：各国家/地区代理组与分组模式下的「手动选择」组改用 `include-all` 模式，由 Mihomo 内核在运行时动态填充节点（地区组再附加正则 `filter`）；展平模式下的各服务组也直接使用同一套展平节点候选（`regex=true` 时为 `include-all`，并通过 `exclude-filter` 排除落地节点与 Tailscale 节点），而非在脚本执行时枚举节点名称（默认 false）[^regex]
 *   `tun`：启用 TUN 模式（gvisor 栈，自动配置路由排除地址与 DNS 劫持，默认 false）
 *   `threshold`：国家/地区节点数量小于该值时不显示分组（默认 2）；过滤后不足 2 个地区时自动展平，不再生成地区组
@@ -86,13 +89,13 @@
 想要国家/地区代理组自动选择延迟最低的节点，使用`grouptype=1`参数，在 Substore「脚本操作」处填入脚本链接：
 
 ```
-https://cdn.jsdelivr.net/gh/powerfullz/override-rules/convert.min.js#grouptype=1
+https://cdn.jsdelivr.net/gh/GabrielxDuO/override-rules@dist/convert.min.js#grouptype=1
 ```
 
 如果想第一时间体验最新加入的 ~~Bug~~ 功能，可以使用 preview 分支的 Github Raw 链接：
 
 ```
-https://raw.githubusercontent.com/powerfullz/override-rules/refs/heads/preview/convert.min.js
+https://raw.githubusercontent.com/GabrielxDuO/override-rules/refs/heads/preview/convert.min.js
 ```
 
 ### 关于 DNS 泄露的说明
@@ -105,7 +108,7 @@ https://raw.githubusercontent.com/powerfullz/override-rules/refs/heads/preview/c
 
 [^fn1]: 来源：[我有特别的 Surge 配置和使用技巧](https://blog.skk.moe/post/i-have-my-unique-surge-setup/)
 
-**搜狗输入**：默认放行，作用是避免搜狗输入法将你输入的每一个字符自动收集并通过`get.sogou.com/q`等域名回传。隐私担忧者可以将其设置为`REJECT`，开启后会影响搜狗输入法账号同步、词库更新、问题反馈，但语音输入等其他功能可以正常使用。
+**X、Pixiv、Bybit EU** 分别匹配 `GEOSITE,twitter`、`GEOSITE,pixiv`、`DOMAIN-SUFFIX,bybit.eu`，优先于通用静态资源和行业分类。Bybit EU 仅覆盖该域名及子域名。原 Twitter 组已更名为 X，请确认之前的手动选择。已删除 Truth Social 和搜狗输入法专用规则。
 
 ~~**Play 商店修复**：~~ 修复国行设备因使用`services.googleapis.cn`域名导致的 Google Play 下载应用时的「等待中…」问题。详见：[「Google Play 商店的国内 CDN：从密码学入门到分流策略优化」](https://blog.l3zc.com/2025/03/chinese-cdn-used-by-playstore/)，已经是默认行为。
 
@@ -154,7 +157,7 @@ config_gt-{0|1|2}_adblock-{0|1|2|3}_ipv6-{0|1}_full-{0|1}_keepalive-{0|1}_fakeip
 
 **获取示例（开启 full，其余关闭）：**
 ```text
-https://cdn.jsdelivr.net/gh/powerfullz/override-rules/yamls/config_gt-0_adblock-0_ipv6-0_full-1_keepalive-0_fakeip-0_quic-0_tun-0.yaml
+https://cdn.jsdelivr.net/gh/GabrielxDuO/override-rules@dist/yamls/config_gt-0_adblock-0_ipv6-0_full-1_keepalive-0_fakeip-0_quic-0_tun-0.yaml
 ```
 
 **固定版本获取示例：**
