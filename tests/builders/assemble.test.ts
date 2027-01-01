@@ -17,6 +17,7 @@ function run(args: ScriptArgs, config: ClashConfig): ClashConfig {
 	const proxies = config.proxies ?? [];
 	const nodes = analyzeNodes(proxies, flags.countryThreshold, flags);
 	const lists = buildBaseLists({
+		groupType: flags.groupType,
 		landing: nodes.landing,
 		landingNodes: nodes.landingNodes,
 		hasLowCost: nodes.hasLowCost,
@@ -37,6 +38,96 @@ const CONFIG: ClashConfig = {
 	proxies: [{ name: "香港01" }, { name: "香港02" }, { name: "美国01" }, { name: "美国02" }],
 	hosts: { "example.com": ["1.2.3.4"] },
 };
+
+describe("grouptype=3", () => {
+	it("保留可手动选择的地区组，优选卡片隐藏且只测速真实节点", () => {
+		const result = run({ grouptype: "3" }, CONFIG);
+		const manual = group(result, "香港节点");
+		const auto = group(result, "香港优选");
+		assert.equal(manual?.type, "select");
+		assert.equal(manual?.hidden, undefined);
+		assert.deepEqual(manual?.proxies, ["香港优选", "香港01", "香港02"]);
+		assert.equal(auto?.type, "url-test");
+		assert.equal(auto.hidden, true);
+		assert.equal(auto.lazy, true);
+		assert.equal(auto.interval, 60);
+		assert.equal(auto.tolerance, 20);
+		assert.deepEqual(auto.proxies, ["香港01", "香港02"]);
+		assert.deepEqual(group(result, "自动选择")?.proxies, ["香港优选", "美国优选"]);
+		assert.deepEqual(group(result, "故障转移")?.proxies, ["香港节点", "美国节点"]);
+		for (const name of ["选择代理", "Pixiv", "Telegram", "金融服务", "静态资源"]) {
+			const candidates = group(result, name)?.proxies ?? [];
+			const i = candidates.indexOf("香港节点");
+			assert.ok(i >= 0);
+			assert.deepEqual(candidates.slice(i, i + 4), [
+				"香港节点",
+				"香港优选",
+				"美国节点",
+				"美国优选",
+			]);
+		}
+	});
+	it("仅一个达标地区仍可切换，零个达标地区不残留优选引用", () => {
+		const single = run(
+			{ grouptype: "3" },
+			{ proxies: [{ name: "香港01" }, { name: "香港02" }, { name: "日本01" }] }
+		);
+		assert.deepEqual(group(single, "自动选择")?.proxies, ["香港优选"]);
+		assert.equal(group(single, "日本优选"), undefined);
+		const flat = run({ grouptype: "3" }, { proxies: [{ name: "香港01" }] });
+		assert.deepEqual(group(flat, "自动选择")?.proxies, ["香港01"]);
+		assert.ok(!JSON.stringify(flat["proxy-groups"]).includes("优选"));
+	});
+	it("正则模式的两组共享过滤条件，排除落地和 Tailscale 节点", () => {
+		const result = run(
+			{ grouptype: "3", regex: "true" },
+			{
+				proxies: [
+					...(CONFIG.proxies ?? []),
+					{ name: "香港落地", "dialer-proxy": "前置代理" },
+					{ name: "香港TS", type: "tailscale" },
+				],
+			}
+		);
+		const manual = group(result, "香港节点");
+		const auto = group(result, "香港优选");
+		assert.deepEqual(manual?.proxies, ["香港优选"]);
+		assert.equal(auto?.proxies, undefined);
+		assert.equal(auto?.["include-all"], true);
+		assert.equal(manual?.["include-all"], true);
+		assert.ok(auto?.filter);
+		assert.equal(manual.filter, auto.filter);
+		assert.equal(auto["exclude-filter"], "^(?:香港TS|香港落地)$");
+		assert.equal(manual["exclude-filter"], auto["exclude-filter"]);
+		assert.equal(group(result, "低倍率节点"), undefined);
+	});
+	it("保留特殊服务的地区限制及低倍率开关", () => {
+		const result = run(
+			{ grouptype: "3", lowcost: "true" },
+			{ proxies: [...(CONFIG.proxies ?? []), { name: "台湾01" }, { name: "台湾 0.2x" }] }
+		);
+		assert.deepEqual(group(result, "哔哩哔哩")?.proxies, [
+			"DIRECT",
+			"台湾节点",
+			"台湾优选",
+			"香港节点",
+			"香港优选",
+		]);
+		assert.deepEqual(group(result, "巴哈姆特")?.proxies?.slice(0, 2), ["台湾节点", "台湾优选"]);
+		assert.equal(group(result, "低倍率节点")?.type, "url-test");
+		assert.equal(group(result, "静态资源")?.proxies?.[0], "低倍率节点");
+	});
+	it("旧模式不生成额外的优选组", () => {
+		for (const grouptype of ["0", "1", "2"]) {
+			const result = run({ grouptype }, CONFIG);
+			assert.ok(!JSON.stringify(result["proxy-groups"]).includes("优选"));
+			assert.equal(
+				group(result, "香港节点")?.type,
+				["select", "url-test", "load-balance"][Number(grouptype)]
+			);
+		}
+	});
+});
 
 describe("assembleConfig", () => {
 	it("追加 GLOBAL 组并以其前置组为候选", () => {

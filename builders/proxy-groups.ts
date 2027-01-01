@@ -8,7 +8,7 @@
  */
 
 import { countriesMeta } from "../data/countries";
-import { countryGroupName, PROXY_GROUPS } from "../data/group-names";
+import { countryAutoName, countryGroupName, PROXY_GROUPS } from "../data/group-names";
 import { ICONS } from "../data/icons";
 import { LOW_COST_NODE_MATCHER } from "../data/low-cost";
 import { serviceGroups } from "../data/service-groups";
@@ -67,6 +67,12 @@ function buildServiceGroups(ctx: GroupBuildContext): ProxyGroup[] {
 
 /** 尾部固定代理组：Tailscale、广告拦截、Final、自动选择、故障转移。 */
 function buildTailGroups(ctx: GroupBuildContext): Array<ProxyGroup | null> {
+	// 直接比较地区优选，避免手动固定某个地区后改变全局自动选择。
+	const regions = ctx.nodes.regionLayout.groupedCountries;
+	const automatic =
+		ctx.flags.groupType === 3 && regions.length
+			? regions.map(countryAutoName)
+			: ctx.lists.defaultFallback;
 	return [
 		ctx.nodes.hasTailscale
 			? selectGroup(
@@ -85,7 +91,7 @@ function buildTailGroups(ctx: GroupBuildContext): Array<ProxyGroup | null> {
 			ctx.flags.adblockSource === 0
 		),
 		selectGroup(PROXY_GROUPS.FINAL, ICONS.final, [PROXY_GROUPS.SELECT, "DIRECT"]),
-		urlTestGroup(PROXY_GROUPS.AUTO, ICONS.auto, ctx.lists.defaultFallback),
+		urlTestGroup(PROXY_GROUPS.AUTO, ICONS.auto, automatic),
 		fallbackGroup(PROXY_GROUPS.FALLBACK, ICONS.fallback, ctx.lists.defaultFallback),
 	];
 }
@@ -93,27 +99,29 @@ function buildTailGroups(ctx: GroupBuildContext): Array<ProxyGroup | null> {
 /** 低倍率组与各地区组。 */
 function buildRegionGroups(ctx: GroupBuildContext): Array<ProxyGroup | null> {
 	const { flags, nodes } = ctx;
-	const tailscaleExcludeFilter = buildNodeExcludeFilter(nodes.tailscaleNodes);
+	const excluded = buildNodeExcludeFilter(
+		flags.groupType === 3 ? [...nodes.tailscaleNodes, ...nodes.landingNodes] : nodes.tailscaleNodes
+	);
 
 	const lowCostGroup = nodes.hasLowCost
 		? buildGroupByType({
 				name: PROXY_GROUPS.LOW_COST,
 				icon: ICONS.lowCost,
-				groupType: flags.groupType,
+				groupType: flags.groupType === 3 ? 1 : flags.groupType,
 				nodeSource: !flags.regexFilter
 					? { proxies: nodes.lowCostNodes.map((node) => node.name) }
 					: {
 							"include-all": true as const,
 							filter: LOW_COST_NODE_MATCHER.pattern,
-							...(tailscaleExcludeFilter ? { "exclude-filter": tailscaleExcludeFilter } : {}),
+							...(excluded ? { "exclude-filter": excluded } : {}),
 						},
 			})
 		: null;
 
-	const countryGroups = nodes.regionLayout.groupedCountries.map((country) => {
+	const countryGroups = nodes.regionLayout.groupedCountries.flatMap((country) => {
 		const meta = countriesMeta[country];
 
-		const excludeFilter = combineExcludeFilters(meta.excludePattern, tailscaleExcludeFilter);
+		const excludeFilter = combineExcludeFilters(meta.excludePattern, excluded);
 		const nodeSource = flags.regexFilter
 			? {
 					"include-all": true as const,
@@ -122,12 +130,22 @@ function buildRegionGroups(ctx: GroupBuildContext): Array<ProxyGroup | null> {
 				}
 			: { proxies: nodes.countryNodes[country].map((node) => node.name) };
 
-		return buildGroupByType({
-			name: countryGroupName(country),
-			icon: meta.icon,
-			groupType: flags.groupType,
-			nodeSource,
-		});
+		const name = countryGroupName(country);
+		if (flags.groupType === 3) {
+			const auto = countryAutoName(country);
+			return [
+				selectGroup(name, meta.icon, [auto, nodeSource]),
+				urlTestGroup(auto, meta.icon, [nodeSource], { hidden: true, lazy: true }),
+			];
+		}
+		return [
+			buildGroupByType({
+				name,
+				icon: meta.icon,
+				groupType: flags.groupType,
+				nodeSource,
+			}),
+		];
 	});
 
 	return [lowCostGroup, ...countryGroups];

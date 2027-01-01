@@ -92,9 +92,10 @@ export function analyzeNodes(
 	nodes: ProxyNode[],
 	threshold: number,
 	{
+		groupType,
 		lowCostEnabled,
 		regexFilter,
-	}: Pick<FeatureFlags, "lowCostEnabled" | "regexFilter"> = ARG_DEFAULTS
+	}: Pick<FeatureFlags, "lowCostEnabled" | "regexFilter" | "groupType"> = ARG_DEFAULTS
 ): NodeAnalysis {
 	// 上游配置未经校验；无名称或空名称的节点无法通过 Mihomo 启动检查，统一在此丢弃。
 	const validNodes = nodes.filter((node) => typeof node.name === "string" && node.name.length > 0);
@@ -109,8 +110,10 @@ export function analyzeNodes(
 	const countryNames = getActiveCountryNames(countryNodes, threshold);
 	const lowCostNodes = lowCostEnabled ? collectLowCost(scopedNodes) : [];
 
+	// 双组模式即使只有一个达标地区，也需要保留独立的手动和自动候选。
+	const minRegions = groupType === 3 ? 1 : MIN_REGION_GROUPS;
 	const regionLayout: RegionLayout =
-		countryNames.length >= MIN_REGION_GROUPS
+		countryNames.length >= minRegions
 			? { mode: "grouped", groupedCountries: countryNames, flattenedNodes: [] }
 			: {
 					mode: "flattened",

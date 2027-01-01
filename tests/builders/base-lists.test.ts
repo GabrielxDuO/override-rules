@@ -7,6 +7,7 @@ import type { BuildBaseListsInput } from "../../types/proxy";
 
 function buildInput(overrides: Partial<BuildBaseListsInput> = {}): BuildBaseListsInput {
 	return {
+		groupType: 1,
 		landing: false,
 		landingNodes: [],
 		hasLowCost: false,

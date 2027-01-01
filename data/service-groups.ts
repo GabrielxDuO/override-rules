@@ -6,7 +6,7 @@
  */
 
 import { COUNTRY_KEYS } from "./countries";
-import { countryGroupName, PROXY_GROUPS } from "./group-names";
+import { countryChoices, PROXY_GROUPS } from "./group-names";
 import { ICONS } from "./icons";
 import type { GroupBuildContext, ProxyGroupCandidate } from "../types/proxy";
 
@@ -76,7 +76,11 @@ export const serviceGroups: ServiceGroupDef[] = [
 			const groupedCountries = ctx.nodes.regionLayout.groupedCountries;
 			return groupedCountries.includes(COUNTRY_KEYS.taiwan) &&
 				groupedCountries.includes(COUNTRY_KEYS.hongKong)
-				? ["DIRECT", countryGroupName(COUNTRY_KEYS.taiwan), countryGroupName(COUNTRY_KEYS.hongKong)]
+				? [
+						"DIRECT",
+						...countryChoices(COUNTRY_KEYS.taiwan, ctx.flags.groupType),
+						...countryChoices(COUNTRY_KEYS.hongKong, ctx.flags.groupType),
+					]
 				: ctx.lists.defaultProxiesDirect;
 		},
 	},
@@ -162,7 +166,7 @@ export const serviceGroups: ServiceGroupDef[] = [
 		proxies: (ctx) =>
 			ctx.nodes.regionLayout.groupedCountries.includes(COUNTRY_KEYS.taiwan)
 				? [
-						countryGroupName(COUNTRY_KEYS.taiwan),
+						...countryChoices(COUNTRY_KEYS.taiwan, ctx.flags.groupType),
 						PROXY_GROUPS.SELECT,
 						PROXY_GROUPS.MANUAL,
 						"DIRECT",

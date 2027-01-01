@@ -30,6 +30,8 @@ describe("buildFeatureFlags", () => {
 		assert.equal(buildFeatureFlags({ grouptype: "0" }).groupType, 0);
 		assert.equal(buildFeatureFlags({ grouptype: "1" }).groupType, 1);
 		assert.equal(buildFeatureFlags({ grouptype: "2" }).groupType, 2);
+		assert.equal(buildFeatureFlags({ grouptype: "3", loadbalance: "true" }).groupType, 3);
+		assert.equal(buildFeatureFlags({}).groupType, 1);
 	});
 
 	it("非法 grouptype 回退为默认值", () => {

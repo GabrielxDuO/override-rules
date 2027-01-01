@@ -1,3 +1,5 @@
+import type { GroupType } from "../types/args";
+
 /**
  * 代理组的展示名称与命名辅助函数。
  */
@@ -49,4 +51,14 @@ export const PROXY_GROUPS = {
  */
 export function countryGroupName(country: string): string {
 	return `${country}${NODE_SUFFIX}`;
+}
+
+export function countryAutoName(country: string): string {
+	return `${country}优选`;
+}
+
+/** 让业务组可直接选择优选，不受地区手动组当前选择影响。 */
+export function countryChoices(country: string, groupType: GroupType): string[] {
+	const manual = countryGroupName(country);
+	return groupType === 3 ? [manual, countryAutoName(country)] : [manual];
 }

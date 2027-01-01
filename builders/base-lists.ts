@@ -2,7 +2,7 @@
  * 基础候选列表构建：为各策略组提供可复用的代理选项集合。
  */
 
-import { countryGroupName, PROXY_GROUPS } from "../data/group-names";
+import { countryChoices, countryGroupName, PROXY_GROUPS } from "../data/group-names";
 import { buildList } from "../utils/common";
 import { buildNodeExcludeFilter } from "../utils/regex";
 import type {
@@ -103,6 +103,7 @@ interface GroupedListsInput {
 	regexFilter: boolean;
 	hasLowCost: boolean;
 	suffixedCountryNames: string[];
+	regionChoices: string[];
 	tailscaleNodes: ProxyNode[];
 	nonLandingNodes: ProxyNode[];
 }
@@ -112,6 +113,7 @@ function buildGroupedBaseLists({
 	regexFilter,
 	hasLowCost,
 	suffixedCountryNames,
+	regionChoices,
 	tailscaleNodes,
 	nonLandingNodes,
 }: GroupedListsInput): BaseLists {
@@ -133,7 +135,7 @@ function buildGroupedBaseLists({
 			PROXY_GROUPS.AUTO,
 			PROXY_GROUPS.FALLBACK,
 			landing && PROXY_GROUPS.LANDING,
-			suffixedCountryNames,
+			regionChoices,
 			hasLowCost && PROXY_GROUPS.LOW_COST,
 			PROXY_GROUPS.MANUAL,
 			"DIRECT"
@@ -141,7 +143,7 @@ function buildGroupedBaseLists({
 		defaultProxies: buildList(
 			PROXY_GROUPS.SELECT,
 			landing && PROXY_GROUPS.LANDING,
-			suffixedCountryNames,
+			regionChoices,
 			hasLowCost && PROXY_GROUPS.LOW_COST,
 			PROXY_GROUPS.MANUAL,
 			"DIRECT"
@@ -149,13 +151,13 @@ function buildGroupedBaseLists({
 		defaultProxiesDirect: buildList(
 			"DIRECT",
 			landing && PROXY_GROUPS.LANDING,
-			suffixedCountryNames,
+			regionChoices,
 			hasLowCost && PROXY_GROUPS.LOW_COST,
 			PROXY_GROUPS.SELECT,
 			PROXY_GROUPS.MANUAL
 		),
 		defaultFallback,
-		frontProxySelector: buildList(suffixedCountryNames, "DIRECT", !regexFilter && frontProxyNames),
+		frontProxySelector: buildList(regionChoices, "DIRECT", !regexFilter && frontProxyNames),
 	};
 }
 
@@ -164,6 +166,7 @@ function buildGroupedBaseLists({
  * @param input - 详见 `BuildBaseListsInput`
  */
 export function buildBaseLists({
+	groupType,
 	landing,
 	landingNodes,
 	hasLowCost,
@@ -193,6 +196,9 @@ export function buildBaseLists({
 		regexFilter,
 		hasLowCost,
 		suffixedCountryNames,
+		regionChoices: regions.groupedCountries.flatMap((country) =>
+			countryChoices(country, groupType)
+		),
 		tailscaleNodes,
 		nonLandingNodes,
 	});

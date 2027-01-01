@@ -17,7 +17,7 @@ import type {
 interface BuildGroupByTypeInput {
 	name: string;
 	icon: string;
-	groupType: GroupType;
+	groupType: Exclude<GroupType, 3>;
 	nodeSource: ProxyGroupNodeSource;
 }
 
@@ -144,12 +144,14 @@ export function selectAllGroup(
 export function urlTestGroup(
 	name: string,
 	icon: string,
-	candidates: ProxyGroupCandidate[]
+	candidates: ProxyGroupCandidate[],
+	options: Pick<UrlTestProxyGroup, "hidden" | "lazy"> = {}
 ): UrlTestProxyGroup {
 	return {
 		name,
 		icon,
 		type: "url-test",
+		...options,
 		url: SPEEDTEST_URL,
 		...normalizeNodeSource(candidates),
 		interval: 60,

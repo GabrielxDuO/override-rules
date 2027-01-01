@@ -33,6 +33,7 @@ export interface SelectProxyGroup extends BaseProxyGroup {
 
 export interface UrlTestProxyGroup extends BaseProxyGroup {
 	type: "url-test";
+	lazy?: boolean;
 	url: string;
 	interval: number;
 	tolerance: number;
@@ -91,7 +92,7 @@ export type ProxyGroupCandidate = string | ProxyGroupNodeSource;
 /**
  * 地区代理组布局。
  *
- * 达标地区数不足 `MIN_REGION_GROUPS` 时进入展平模式，不生成地区组，
+ * 双组模式至少需要一个达标地区，其他模式至少需要两个。未达标时进入展平模式，不生成地区组，
  * 由上层代理组直接引用非落地节点。
  */
 export interface RegionLayout {
@@ -113,6 +114,7 @@ export interface BaseLists {
 
 /** 构建基础候选列表所需输入。 */
 export interface BuildBaseListsInput {
+	groupType: FeatureFlags["groupType"];
 	landing: boolean;
 	landingNodes: ProxyNode[];
 	hasLowCost: boolean;
